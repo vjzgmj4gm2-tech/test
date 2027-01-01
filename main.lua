@@ -23,7 +23,6 @@ for old, new in {
 	["AliTRDAutoplay.txt"] = "LarpHubAutoplay.txt",
 	["AliTRDSpeed.txt"] = "LarpHubSpeed.txt",
 	["AliTRDRuns.txt"] = "LarpHubRuns.txt",
-	["AliTRDChristmas.txt"] = "LarpHubChristmas.txt",
 	["AliTRDIntro.txt"] = "LarpHubIntro.txt",
 	["AliAvatar.txt"] = "LarpHubAvatar.txt",
 } do
@@ -15582,10 +15581,10 @@ local Menu = (function(): any
 		text = rgb(255, 241, 244), dim = rgb(218, 178, 196), main = rgb(255, 152, 184), warm = rgb(255, 200, 142),
 		ink = rgb(56, 12, 36), off = rgb(116, 72, 100),
 	}
-	local WINTER = {
-		rail = rgb(70, 17, 29), page = rgb(18, 35, 31), group = rgb(27, 50, 43), line = rgb(42, 71, 60),
-		text = rgb(246, 241, 230), dim = rgb(168, 189, 178), main = rgb(241, 209, 132), warm = rgb(255, 132, 118),
-		ink = rgb(66, 14, 24), off = rgb(68, 98, 84),
+	local NEWYEAR = {
+		rail = rgb(14, 14, 40), page = rgb(12, 13, 36), group = rgb(30, 32, 70), line = rgb(66, 70, 122),
+		text = rgb(250, 246, 232), dim = rgb(178, 182, 214), main = rgb(255, 207, 92), warm = rgb(255, 150, 200),
+		ink = rgb(30, 22, 44), off = rgb(76, 80, 128),
 	}
 
 	local WIDTH, HEIGHT, HEADER, RAIL = 580, 336, 52, 124
@@ -16658,8 +16657,8 @@ local Menu = (function(): any
 			return tab
 		end
 		function window:ModifyTheme(name: string)
-			colors = if name == "Winter" then WINTER else SUNSET
-			sky.Visible = name ~= "Winter"
+			colors = if name == "NewYear" then NEWYEAR else SUNSET
+			sky.Visible = name ~= "NewYear"
 			for _, entry in painted do
 				glide(entry.item, 0.5, { [entry.property] = colors[entry.color] }, Enum.EasingStyle.Quad)
 			end
@@ -16843,8 +16842,8 @@ _G.LarpHubCleanup = function()
 	set_aimbot("dodgebrawl", false)
 	set_aimbot("paintball", false)
 	less_lag.set(false)
-	if _G.LarpHubChristmasStop then
-		_G.LarpHubChristmasStop()
+	if _G.LarpHubNewYearStop then
+		_G.LarpHubNewYearStop()
 	end
 	Menu:Destroy()
 	if _G.LarpHubSongStop then
@@ -16853,80 +16852,83 @@ _G.LarpHubCleanup = function()
 	end
 end
 
--- Christmas look of the menu: own colors, a string of lights and a little snow below it.
-local christmas = { connection = nil :: RBXScriptConnection?, frame = nil :: Instance?, is_on = false }
+-- New Year look of the menu: own colors, twinkling stars, fireworks and a little confetti.
+local new_year = { connection = nil :: RBXScriptConnection?, frame = nil :: Instance?, is_on = false }
 
 do
-	local FILE = "LarpHubChristmas.txt"
-	local FLAKES, BULBS = 14, 13
+	local FILE = "LarpHubNewYear.txt"
+	local STARS, ROCKETS, SPARKS, CONFETTI = 13, 3, 12, 14
 	local TOPBAR_HEIGHT = 53
 	-- Every change redraws the menu, so not more often than it needs to look smooth.
-	local STEP_TIME, LIGHT_TIME = 1 / 15, 0.35
+	local STEP_TIME, LIGHT_TIME, BURST_TIME = 1 / 15, 0.35, 1.2
 	local rgb = Color3.fromRGB
-	local SNOW = rgb(240, 247, 255)
-	local BULB_COLORS = { rgb(255, 84, 84), rgb(255, 206, 92), rgb(96, 220, 140), rgb(120, 190, 255) }
+	local GOLD, SILVER = rgb(255, 207, 92), rgb(236, 240, 255)
+	local COLORS = { GOLD, rgb(255, 128, 190), rgb(110, 214, 255), SILVER }
 
 	pcall(function()
-		christmas.is_on = (isfile and readfile and isfile(FILE) and readfile(FILE) == "on") == true
+		new_year.is_on = (isfile and readfile and isfile(FILE) and readfile(FILE) == "on") == true
 	end)
 
-	local function make_dot(parent: Instance, size: UDim2, color: Color3, transparency: number): any
-		local dot = Instance.new("Frame")
-		dot.AnchorPoint = Vector2.new(0.5, 0.5)
-		dot.Size = size
-		dot.BackgroundColor3 = color
-		dot.BackgroundTransparency = transparency
-		dot.BorderSizePixel = 0
-		dot.Active = false
-		dot.ZIndex = 60
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(1, 0)
-		corner.Parent = dot
-		dot.Parent = parent
-		return dot
+	local function make_piece(parent: Instance, size: UDim2, color: Color3, transparency: number, is_round: boolean): any
+		local piece = Instance.new("Frame")
+		piece.AnchorPoint = Vector2.new(0.5, 0.5)
+		piece.Size = size
+		piece.BackgroundColor3 = color
+		piece.BackgroundTransparency = transparency
+		piece.BorderSizePixel = 0
+		piece.Active = false
+		piece.ZIndex = 60
+		if is_round then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(1, 0)
+			corner.Parent = piece
+		end
+		piece.Parent = parent
+		return piece
 	end
 
-	function christmas.stop()
-		if christmas.connection then
-			christmas.connection:Disconnect()
-			christmas.connection = nil
+	function new_year.stop()
+		if new_year.connection then
+			new_year.connection:Disconnect()
+			new_year.connection = nil
 		end
-		if christmas.frame then
-			christmas.frame:Destroy()
-			christmas.frame = nil
+		if new_year.frame then
+			new_year.frame:Destroy()
+			new_year.frame = nil
 		end
 	end
 
-	function christmas.start()
-		christmas.stop()
+	function new_year.start()
+		new_year.stop()
 		local main = Menu.body
 		if not main then
 			return
 		end
 		-- Lies on top but lets every tap through.
 		local frame = Instance.new("Frame")
-		frame.Name = "LarpHubChristmas"
+		frame.Name = "LarpHubNewYear"
 		frame.Size = UDim2.fromScale(1, 1)
 		frame.BackgroundTransparency = 1
 		frame.ClipsDescendants = true
 		frame.Active = false
 		frame.ZIndex = 60
 		frame.Parent = main
-		christmas.frame = frame
+		new_year.frame = frame
 
 		local random = Random.new()
-		local bulbs = {}
-		local wire = make_dot(frame, UDim2.new(1, 0, 0, 1), rgb(40, 66, 54), 0.2)
-		wire.Position = UDim2.new(0.5, 0, 0, 45)
-		for index = 1, BULBS do
-			local color = BULB_COLORS[(index - 1) % #BULB_COLORS + 1]
-			local x = (index - 0.5) / BULBS
-			local y = 47 + (index % 2) * 2
-			local glow = make_dot(frame, UDim2.fromOffset(13, 13), color, 0.8)
-			local bulb = make_dot(frame, UDim2.fromOffset(6, 7), color, 0)
-			glow.Position, bulb.Position = UDim2.new(x, 0, 0, y), UDim2.new(x, 0, 0, y)
-			table.insert(bulbs, { bulb = bulb, glow = glow, offset = index * 1.7 })
+		local stars = {}
+		local thread = make_piece(frame, UDim2.new(1, 0, 0, 1), rgb(150, 122, 62), 0.3, false)
+		thread.Position = UDim2.new(0.5, 0, 0, 48)
+		for index = 1, STARS do
+			local color = if index % 2 == 0 then SILVER else GOLD
+			local position = UDim2.new((index - 0.5) / STARS, 0, 0, 48)
+			local glow = make_piece(frame, UDim2.fromOffset(13, 13), color, 0.85, true)
+			local star = make_piece(frame, UDim2.fromOffset(5, 5), color, 0, false)
+			glow.Position, star.Position = position, position
+			star.Rotation = 45
+			table.insert(stars, { star = star, glow = glow, offset = index * 1.7 })
 		end
+
 		-- Never over the name and the photo.
 		local sky = Instance.new("Frame")
 		sky.Name = "Sky"
@@ -16937,17 +16939,28 @@ do
 		sky.Active = false
 		sky.ZIndex = 60
 		sky.Parent = frame
-		local flakes = {}
-		for _ = 1, FLAKES do
-			local size = random:NextInteger(2, 5)
-			table.insert(flakes, {
-				dot = make_dot(sky, UDim2.fromOffset(size, size), SNOW, 0.75 - size * 0.07),
+
+		-- A few fireworks take turns. The same sparks are used again and again.
+		local fireworks = {}
+		for number = 1, ROCKETS do
+			local sparks = {}
+			for index = 1, SPARKS do
+				sparks[index] = make_piece(sky, UDim2.fromOffset(4, 4), SILVER, 1, true)
+			end
+			fireworks[number] = { sparks = sparks, age = -0.6 * (number - 1), x = 0, y = 0, reach = 0, is_lit = false }
+		end
+
+		local confetti = {}
+		for index = 1, CONFETTI do
+			table.insert(confetti, {
+				piece = make_piece(sky, UDim2.fromOffset(4, 7), COLORS[(index - 1) % #COLORS + 1], 0.35, false),
 				x = random:NextNumber(), y = random:NextNumber(),
-				speed = 0.03 + size * 0.012, sway = random:NextNumber(0.004, 0.014), offset = random:NextNumber(0, 6),
+				speed = random:NextNumber(0.06, 0.12), sway = random:NextNumber(0.006, 0.016), offset = random:NextNumber(0, 6),
 			})
 		end
+
 		local passed, lights_at = 0, 0
-		christmas.connection = RunService.Heartbeat:Connect(function(delta: number)
+		new_year.connection = RunService.Heartbeat:Connect(function(delta: number)
 			passed += delta
 			if passed < STEP_TIME then
 				return
@@ -16955,42 +16968,77 @@ do
 			local step = math.min(passed, 0.1)
 			passed = 0
 			if not frame.Parent then
-				christmas.stop()
+				new_year.stop()
 				return
 			elseif not main.Visible or main.AbsoluteSize.Y < 60 or less_lag.enabled or autoplay.is_playing then
 				return
 			end
 			local now = os.clock()
-			for _, light in if now >= lights_at then bulbs else {} do
+			if now >= lights_at then
 				lights_at = now + LIGHT_TIME
-				local shine = (math.sin(now * 2.2 + light.offset) + 1) / 2
-				light.bulb.BackgroundTransparency = 0.45 - shine * 0.45
-				light.glow.BackgroundTransparency = 0.95 - shine * 0.25
-			end
-			for _, flake in flakes do
-				flake.y += flake.speed * step
-				if flake.y > 1.02 then
-					flake.x, flake.y = random:NextNumber(), -0.02
+				for _, light in stars do
+					local shine = (math.sin(now * 2.2 + light.offset) + 1) / 2
+					light.star.BackgroundTransparency = 0.5 - shine * 0.5
+					light.glow.BackgroundTransparency = 0.97 - shine * 0.25
 				end
-				flake.dot.Position = UDim2.fromScale(flake.x + math.sin(now + flake.offset) * flake.sway, flake.y)
+			end
+			for _, firework in fireworks do
+				firework.age += step
+				if firework.age >= BURST_TIME then
+					for _, spark in firework.sparks do
+						spark.BackgroundTransparency = 1
+					end
+					firework.age, firework.is_lit = -random:NextNumber(0.2, 1.4), false
+				elseif firework.age >= 0 then
+					if not firework.is_lit then
+						firework.is_lit = true
+						firework.x, firework.y = random:NextNumber(0.25, 0.92), random:NextNumber(0.15, 0.65)
+						firework.reach = random:NextNumber(28, 50)
+						local color = COLORS[random:NextInteger(1, #COLORS)]
+						for index, spark in firework.sparks do
+							spark.BackgroundColor3 = color
+							spark.Rotation = index / SPARKS * 360
+						end
+					end
+					local part = firework.age / BURST_TIME
+					local far = firework.reach * (1 - (1 - part) ^ 3)
+					local drop = 16 * part * part
+					for index, spark in firework.sparks do
+						local angle = index / SPARKS * math.pi * 2
+						local distance = far * (if index % 2 == 0 then 1 else 0.65)
+						spark.Position = UDim2.new(firework.x, math.cos(angle) * distance, firework.y, math.sin(angle) * distance + drop)
+						spark.Size = UDim2.fromOffset(3 + 7 * (1 - part), 2)
+						spark.BackgroundTransparency = part * part
+					end
+				end
+			end
+			for index, paper in confetti do
+				paper.y += paper.speed * step
+				if paper.y > 1.02 then
+					paper.x, paper.y = random:NextNumber(), -0.02
+				end
+				paper.piece.Position = UDim2.fromScale(paper.x + math.sin(now + paper.offset) * paper.sway, paper.y)
+				-- Turning over in the air: the piece gets thin and wide again. Half of them lie flat.
+				local turn = 1 + math.abs(math.sin(now * 3 + paper.offset)) * 4
+				paper.piece.Size = if index % 2 == 0 then UDim2.fromOffset(turn, 7) else UDim2.fromOffset(7, turn)
 			end
 		end)
 	end
 
-	function christmas.set(enabled: boolean)
-		christmas.is_on = enabled
+	function new_year.set(enabled: boolean)
+		new_year.is_on = enabled
 		if writefile then
 			pcall(writefile, FILE, if enabled then "on" else "off")
 		end
 		pcall(function()
-			christmas.window:ModifyTheme(if enabled then "Winter" else "Sunset")
+			new_year.window:ModifyTheme(if enabled then "NewYear" else "Sunset")
 		end)
 		if enabled then
-			if not pcall(christmas.start) then
-				christmas.stop()
+			if not pcall(new_year.start) then
+				new_year.stop()
 			end
 		else
-			christmas.stop()
+			new_year.stop()
 		end
 	end
 end
@@ -17095,14 +17143,14 @@ do
 	end
 end
 
-christmas.window = Window
-_G.LarpHubChristmasStop = christmas.stop
+new_year.window = Window
+_G.LarpHubNewYearStop = new_year.stop
 _G.LarpHubSongStop = intro.stop
-if christmas.is_on then
-	Window:ModifyTheme("Winter")
+if new_year.is_on then
+	Window:ModifyTheme("NewYear")
 	-- Only decoration: the menu has to work without it too.
-	if not pcall(christmas.start) then
-		christmas.stop()
+	if not pcall(new_year.start) then
+		new_year.stop()
 	end
 end
 
@@ -17808,9 +17856,14 @@ end
 
 tabs.Looks:CreateSection("Menu")
 tabs.Looks:CreateToggle({
-	Name = "Christmas Menu",
-	CurrentValue = christmas.is_on,
-	Callback = christmas.set,
+	Name = "New Year Menu",
+	CurrentValue = new_year.is_on,
+	Callback = function(enabled: boolean)
+		new_year.set(enabled)
+		if enabled then
+			notify("Happy New Year!", "Welcome to " .. os.date("%Y"))
+		end
+	end,
 })
 tabs.Looks:CreateToggle({
 	Name = "Less Lag",
